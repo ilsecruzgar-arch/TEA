@@ -1,170 +1,158 @@
-
 module tea_top #(
-  parameter N = 16,
-  parameter ROUNDS = 32,
-  parameter STATE_WIDTH = 4,
-  parameter PLAINTEXT_ADDR_WIDTH = 5,
-  parameter KEY_ADDR_WIDTH = 4
+    parameter N = 16,
+    parameter DATA_WIDTH = 8,
+    parameter NUM_CYCLES = 32,
+    parameter STATE_WIDTH = 4
 )(
-  input MAX10_CLK1_50,
-  input [9:0] SW,
-  input [1:0] KEY,
-  output [9:0] LEDR,
-  output [6:0] HEX0,
-  output [6:0] HEX1,
-  output [6:0] HEX2,
-  output [6:0] HEX3,
-  output [6:0] HEX4,
-  output [6:0] HEX5);
+    input wire clk,
+    input wire rst_btn,
+    input wire add_data_btn,
+    input wire [3:0] addr_plaintext,
+    input wire [3:0] addr_key,
+    //input wire data_or_key,
+    input wire error_in,
+    input wire display_select,
 
-  // Clock and reset
-  wire clk;
-  wire rst;
-  reg [1:0] reset_reg;
-  assign clk = MAX10_CLK1_50;
+    output wire [4*N-1:0] data_out,
+    output wire data_ready,
+    output wire [2*N-1:0] plaintext,
+    output wire [4*N-1:0] key,
+    output wire [6:0] seg_A,
+    output wire [6:0] seg_B,
+    output wire [6:0] seg_C,
+    output wire [6:0] seg_D,
+    output wire [6:0] seg_E,
+    output wire [6:0] seg_F,
+    //output wire [1:0] LEDR
+    output wire [3:0] state,
+    output wire error,
+    output wire OK, 
+    output wire decrypt,
+    output wire encrypt,
+    output wire busy,
+    output wire ready
+    //output wire FSM_State
+);
 
-  // Asynchronous assertion
-  // Synchronous reset release
-  always @(posedge clk or negedge KEY[1]) begin
-    if (!KEY[1])
-      reset_reg <= 2'b11;
-    else
-      reset_reg <= {reset_reg[0], 1'b0};
-  end
+wire out_debouncer_nxt_btn;
+wire out_debouncer_add_data_btn;
 
-  assign rst = reset_reg[1];
+wire next_state;
+wire add_data;
+wire rst;
+wire rst_n;
 
-  // User interface
-  wire next_state_button;
-  wire error_enable;
-  wire [PLAINTEXT_ADDR_WIDTH-1:0] plaintext_addr;
-  wire [KEY_ADDR_WIDTH-1:0] key_addr;
-  reg [9:0] sw_sync_1;
-  reg [9:0] sw_sync_2;
+//wire [STATE_WIDTH-1:0] state;
+wire load_data;
+wire load_ciphertext;
+wire load_decrypted;
+wire compare_enable;
+wire system_busy;
 
-  always @(posedge clk or posedge rst) begin
-    if (rst) begin
-      sw_sync_1 <= 10'b0;
-      sw_sync_2 <= 10'b0;
-    end
-    else begin
-      sw_sync_1 <= SW;
-      sw_sync_2 <= sw_sync_1;
-    end
-  end
-
-  assign error_enable   = sw_sync_2[0];
-  assign plaintext_addr = sw_sync_2[5:1];
-  assign key_addr       = sw_sync_2[9:6];
-
-  // Input Manager signals
-  wire [2*N-1:0] plaintext;
-  wire [4*N-1:0] key;
-  wire data_ready;
-
-  // Data Registers signals
-  wire [2*N-1:0] plaintext_reg;
-  wire [4*N-1:0] key_reg;
-  wire [2*N-1:0] ciphertext_reg;
-  wire [2*N-1:0] decrypted_reg;
-
-  wire load_data;
-  wire load_ciphertext;
-  wire load_decrypted;
-
-  // TEA Encrypt signals
-  wire start_encrypt;
-  wire encrypt_busy;
-  wire encrypt_done;
-  wire [2*N-1:0] ciphertext;
-
-// TEA Decrypt signals
-  wire start_decrypt;
-  wire decrypt_busy;
-  wire decrypt_done;
-  wire [2*N-1:0] decrypted_text;
-
-  // Comparator signals
-  wire compare_enable;
-  wire [2*N-1:0] compare_result;
-  wire success_flag;
-  wire error_flag;
-
-  // FSM Controller signals
-  wire system_busy;
-  wire [STATE_WIDTH-1:0] state;
-
-  // Error injection
-  reg error_enable_reg;
-  wire [2*N-1:0] ciphertext_injected;
-
-  // Capture error configuration when
-  // decryption starts
-  always @(posedge clk or posedge rst) begin
-    if (rst)
-      error_enable_reg <= 1'b0;
-    else if (load_data)
-      error_enable_reg <= 1'b0;
-    else if (start_decrypt)
-      error_enable_reg <= error_enable;
-  end
-
-  // Inject an arithmetic error
-  assign ciphertext_injected = ciphertext_reg + {{(2*N-1){1'b0}}, error_enable};
+wire [2*N-1:0] plaintext_selected;
+wire [4*N-1:0] key_selected;
+wire [3:0] seg_A_data, seg_B_data, seg_C_data, seg_D_data, seg_E_data, seg_F_data;
 
 
-  // 1. Button Conditioner
-  button_conditioner u_button_next (
+
+//comparador
+wire equal_flag;
+wire error_flag;
+wire compare_done;
+
+
+//decrypy
+wire [2*N-1:0] decrypted_text;
+wire decrypt_busy;
+wire decrypt_done;
+wire start_decrypt;
+
+//encrypt
+wire [2*N-1:0] ciphertext;
+wire encrypt_busy;
+wire encrypt_done;
+wire start_encrypt;
+//dato para inyectar error
+
+
+//data register
+wire [2*N-1:0] ciphertext_stored;
+wire [2*N-1:0] decrypted_stored;
+
+assign error = error_flag;
+assign OK = equal_flag;
+assign decrypt = (state >= 4'd10);
+assign encrypt = (state >= 4'd6);
+assign busy = system_busy;
+assign ready = data_ready;
+//assign FSM_State = (state == 4'd12);
+
+//INSTANCIAS A MODULOS SECUNDARIOS
+button_conditioner nxt_state_btn_inst(
     .clk(clk),
-    .rst(rst),
-    .button_in(~KEY[0]),
-    .button_pulse(next_state_button)
-  );
+    .rst_n(1'b1),
+    .button_in(rst_btn),
+    .button_out(out_debouncer_nxt_btn)
+);
 
-  // 2. Input Manager
-  // ROM Memory is instantiated internally
-  input_manager #(
+button_conditioner add_data_btn_inst(
+    .clk(clk),
+    .rst_n(1'b1),
+    .button_in(add_data_btn),
+    .button_out(out_debouncer_add_data_btn)
+);
+
+button_action BUTTON_ACTION (
+    .clk(clk),
+    .nxt_state_btn(out_debouncer_nxt_btn),
+    .add_data_btn(out_debouncer_add_data_btn),
+    .next_state(next_state),
+    .add_data(add_data),
+    .rst(rst),
+    .rst_n(rst_n)
+);
+
+rom_for_key #(
     .N(N),
-    .PLAINTEXT_ADDR_WIDTH(PLAINTEXT_ADDR_WIDTH),
-    .KEY_ADDR_WIDTH(KEY_ADDR_WIDTH)
-  ) u_input_manager (
+    .DATA_WIDTH(4*N),
+    .ADDR_WIDTH(4)
+) ROM_KEY (
     .clk(clk),
-    .rst(rst),
-    .plaintext_addr(plaintext_addr),
-    .key_addr(key_addr),
-    .load_data(load_data),
-    .system_busy(system_busy),
+    .addr_key(addr_key),
+    .key_selected(key_selected)
+);
+
+rom_for_plaintext #(
+    .N(N),
+    .DATA_WIDTH(2*N),
+    .ADDR_WIDTH(4)
+) ROM_PLAINTEXT (
+    .clk(clk),
+    .addr_plaintext(addr_plaintext),
+    .plaintext_selected(plaintext_selected)
+);
+
+input_manager #(
+    .N(N)
+) INPUT_MANAGER (
+    .clk(clk),
+    .rst_n(rst_n),
+    //.data_or_key(data_or_key),
+    .add_byte(add_data),
+    .load_enable(load_data),
+    .plaintext_in(plaintext_selected),
+    .key_in(key_selected),
     .plaintext(plaintext),
     .key(key),
     .data_ready(data_ready)
-  );
+);
 
-  // 3. Data Registers
-  data_registers #(
-    .N(N)
-  ) u_data_registers (
-    .clk(clk),
-    .rst(rst),
-    .load_data(load_data),
-    .load_ciphertext(load_ciphertext),
-    .load_decrypted(load_decrypted),
-    .plaintext(plaintext),
-    .key(key),
-    .ciphertext(ciphertext),
-    .decrypted_text(decrypted_text),
-    .plaintext_reg(plaintext_reg),
-    .key_reg(key_reg),
-    .ciphertext_reg(ciphertext_reg),
-    .decrypted_reg(decrypted_reg)
-  );
-
-  // 4. FSM Controller
-  fsm_controller #(
+fsm_controller #(
     .STATE_WIDTH(STATE_WIDTH)
-  ) u_fsm_controller (
+) FSM_CONTROLLER (
     .clk(clk),
     .rst(rst),
-    .next_state_button(next_state_button),
+    .next_state_button(next_state),
     .data_ready(data_ready),
     .encrypt_busy(encrypt_busy),
     .encrypt_done(encrypt_done),
@@ -178,82 +166,108 @@ module tea_top #(
     .compare_enable(compare_enable),
     .system_busy(system_busy),
     .state(state)
-  );
+);
 
-  // 5. TEA Encrypt
-  tea_encrypt #(
+tea_decrypt #(
     .N(N),
-    .ROUNDS(ROUNDS)
-  ) u_tea_encrypt (
-    .clk(clk),
-    .rst(rst),
-    .start_encrypt(start_encrypt),
-    .plaintext(plaintext_reg),
-    .key(key_reg),
-    .ciphertext(ciphertext),
-    .encrypt_busy(encrypt_busy),
-    .encrypt_done(encrypt_done)
-  );
-
-  // 6. TEA Decrypt
-  tea_decrypt #(
-    .N(N),
-    .ROUNDS(ROUNDS)
-  ) u_tea_decrypt (
+    .NUM_CYCLES(NUM_CYCLES)
+) TEA_DECRYPT (
     .clk(clk),
     .rst(rst),
     .start_decrypt(start_decrypt),
-    .ciphertext(ciphertext_injected),
-    .key_reg(key_reg),
+    .ciphertext(ciphertext_stored ^ {{(2*N-1){1'b0}}, error_in}),
+    .key_reg(key),
     .decrypted_text(decrypted_text),
     .decrypt_busy(decrypt_busy),
     .decrypt_done(decrypt_done)
-  );
+);
 
-  // 7. Comparator
-  comparator #(
-    .N(N)
-  ) u_comparator (
-    .clk(clk),
-    .rst(rst),
-    .compare_enable(compare_enable),
-    .plaintext_reg(plaintext_reg),
-    .decrypted_reg(decrypted_reg),
-    .compare_result(compare_result),
-    .success_flag(success_flag),
-    .error_flag(error_flag)
-  );
-
-  // 8. Display Controller
-  display_controller #(
+tea_encrypt #(
     .N(N),
-    .STATE_WIDTH(STATE_WIDTH)
-  ) u_display_controller (
+    .NUM_CYCLES(NUM_CYCLES)
+) TEA_ENCRYPT (
     .clk(clk),
     .rst(rst),
-    .state(state),
-    .data_ready(data_ready),
-    .error_enable(error_enable_reg),
+    .start_encrypt(start_encrypt),
     .plaintext(plaintext),
     .key(key),
-    .plaintext_reg(plaintext_reg),
-    .key_reg(key_reg),
-    .ciphertext_reg(ciphertext_reg),
-    .ciphertext_injected(ciphertext_injected),
-    .decrypted_reg(decrypted_reg),
-    .compare_result(compare_result),
-    .system_busy(system_busy),
+    .ciphertext(ciphertext),
     .encrypt_busy(encrypt_busy),
-    .decrypt_busy(decrypt_busy),
-    .success_flag(success_flag),
+    .encrypt_done(encrypt_done)
+);
+
+data_registers #(
+    .N(N),
+    .DATA_WIDTH(DATA_WIDTH)
+) DATA_REGISTERS (
+    .clk(clk),
+    .rst_n(rst_n),
+    .ciphertext_in(ciphertext),
+    .decrypted_in(decrypted_text),
+    .load_ciphertext(load_ciphertext),
+    .load_decrypted(load_decrypted),
+    .ciphertext_out(ciphertext_stored),
+    .decrypted_out(decrypted_stored)
+);
+
+display_controller #(
+    .N(N)
+) DISPLAY_CONTROLLER (
+    .clk(clk),
+    .rst_n(rst_n),
+    .display_select(display_select),
+    .plaintext(plaintext),
+    .key(key),
+    .ciphertext_stored(ciphertext_stored),
+    .decrypted_stored(decrypted_stored),
+    .state(state),
+    .data_out(data_out)
+);
+
+
+comparator #(
+    .N(N),
+    .DATA_WIDTH(DATA_WIDTH)
+) COMPARATOR (
+    .clk(clk),
+    .rst_n(rst_n),
+    .plaintext(plaintext),
+    .decrypted_text(decrypted_stored),
+    .compare_enable(compare_enable),
+    .equal_flag(equal_flag),
     .error_flag(error_flag),
-    .LEDR(LEDR),
-    .HEX0(HEX0),
-    .HEX1(HEX1),
-    .HEX2(HEX2),
-    .HEX3(HEX3),
-    .HEX4(HEX4),
-    .HEX5(HEX5)
-  );
+    .compare_done(compare_done)
+);
+ 
+
+hex_decoder HEX_DECODER0 (
+    .data(data_out[3:0]),
+    .seg(seg_A)
+);
+
+hex_decoder HEX_DECODER1 (
+    .data(data_out[7:4]),
+    .seg(seg_B)
+);
+
+hex_decoder HEX_DECODER2 (
+    .data(data_out[11:8]),
+    .seg(seg_C)
+);
+
+hex_decoder HEX_DECODER3 (
+    .data(data_out[15:12]),
+    .seg(seg_D)
+);
+
+hex_decoder HEX_DECODER4 (
+    .data(data_out[19:16]),
+    .seg(seg_E)
+);
+
+hex_decoder HEX_DECODER5 (
+    .data(data_out[23:20]),
+    .seg(seg_F)
+);
 
 endmodule

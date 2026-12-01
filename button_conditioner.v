@@ -10,14 +10,14 @@ module button_conditioner (
     input wire clk,
     input wire rst_n,
     input wire button_in,
-    output reg button_out
+    output button_out
 );
 
 debouncer debouncer_inst (
     .clk(clk),
     .rst_n(rst_n),
-    .button_in(button_in),
-    .button_out(button_out)
+    .raw_btn(button_in),
+    .debounced_btn(button_out)
 );
 
 

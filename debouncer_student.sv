@@ -3,8 +3,9 @@
 // Engineer: Erendira Gamboa 
 // Module Description: this module describes the Debouncer, which filters the raw
 // push button input to eliminate mechanical bouncing. It generates a clean and
-// stable pulse used by the Counter to advance operations.
-// Date: 09/29/2026
+// stable pulse. This was provided by the professor and modified to 
+// maintaing level while pressed.
+// Date: 03/11/2026
 //////////////////////////////////////////////////////////////////////////////////////////////
 module debouncer #(parameter int unsigned PRESS_TIMEOUT=100, parameter int unsigned RELEASE_TIMEOUT=500)
 (input logic clk, 
@@ -71,7 +72,7 @@ typedef enum logic [2:0] {
     O000O00O000O: begin debounced_btn = 1'b1; 
     OO0O0OO0OOOO = 1'b1; 
     end 
-    OOO0000000OO: begin debounced_btn = 1'b0; 
+    OOO0000000OO: begin debounced_btn = 1'b1; 
     OO0O0OO0OOOO = 1'b1;
     end 
     OOO00O00O000: begin debounced_btn = 1'b0; 
