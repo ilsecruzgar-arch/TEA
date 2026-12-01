@@ -5,6 +5,7 @@ module display_controller #(
     input wire clk,
     input wire rst_n,
     input wire display_select,
+    input wire error,
     input wire [2*N-1:0] plaintext,
     input wire [4*N-1:0] key,
     input wire [2*N-1:0] ciphertext_stored,
@@ -22,8 +23,27 @@ always @(posedge clk) begin
             4'd6, 4'd7, 4'd8, 4'd9:
                 data_out <= {{2*N{1'b0}}, ciphertext_stored};
 
-            4'd10, 4'd11, 4'd12:
-                data_out <= {{2*N{1'b0}}, decrypted_stored};
+            4'd10, 4'd11: begin
+                if (!display_select)
+                    data_out <= {{2*N{1'b0}}, decrypted_stored};
+                else
+                    data_out <= {{2*N{1'b0}}, ciphertext_stored};
+            end
+
+            4'd12: begin
+                if (error) begin
+                    if (!display_select)
+                        data_out <= {{2*N{1'b0}}, plaintext};
+                    else
+                        data_out <= {{2*N{1'b0}}, decrypted_stored};
+                end
+                else begin
+                    if (!display_select)
+                        data_out <= {{2*N{1'b0}}, plaintext};
+                    else
+                        data_out <= {{2*N{1'b0}}, decrypted_stored};
+                end
+            end
 
             default: begin
                 if (display_select)

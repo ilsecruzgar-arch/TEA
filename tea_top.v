@@ -216,6 +216,7 @@ display_controller #(
     .clk(clk),
     .rst_n(rst_n),
     .display_select(display_select),
+    .error(error_flag),
     .plaintext(plaintext),
     .key(key),
     .ciphertext_stored(ciphertext_stored),
