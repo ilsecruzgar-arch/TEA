@@ -11,7 +11,7 @@ module input_manager #(
 
     output reg [2*N-1:0] plaintext,
     output reg [4*N-1:0] key,
-    output wire data_ready,
+    output wire data_ready
     //output wire rst_state
 );
 
@@ -27,7 +27,7 @@ always @(posedge clk) begin
         plaintext_loaded <= 1'b0;
         key_loaded <= 1'b0;
     end
-    else if (load_enable && add_byte) begin //Quitar condicion para que se carge con un click
+    else if (add_byte/*load_enable && add_byte*/) begin //Quitar condicion para que se carge con un click
         //if (data_or_key == 1'b0) begin
             plaintext <= plaintext_in;
             plaintext_loaded <= 1'b1;
