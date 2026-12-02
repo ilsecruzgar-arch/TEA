@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Controls the system flow through the
+// encryption, decryption, and comparison stages.
+//
+///////////////////////////////////////////////////////////////
 module fsm_controller #(
   parameter STATE_WIDTH = 4
 )(
@@ -103,7 +111,8 @@ module fsm_controller #(
       end
 
       FINISH: begin
-        if (!data_ready && next_state_button)
+        //if (!data_ready && next_state_button)
+        if (next_state_button)
           next_state = IDLE;
       end
 

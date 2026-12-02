@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Generates control actions from button
+// inputs and detects button press events.
+//
+///////////////////////////////////////////////////////////////
 module button_action(
     input wire clk,
     input wire nxt_state_btn,

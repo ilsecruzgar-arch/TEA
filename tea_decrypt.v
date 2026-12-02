@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Implements the TEA decryption algorithm
+// and generates the recovered plaintext data.
+//
+///////////////////////////////////////////////////////////////
 module tea_decrypt #(
   parameter N = 16,
   parameter NUM_CYCLES = 32

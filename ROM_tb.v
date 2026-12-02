@@ -1,5 +1,12 @@
-
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Verifies the operation of the input
+// manager by loading plaintext and key values from ROMs.
+//
+///////////////////////////////////////////////////////////////
 `timescale 1ns / 1ps
 
 module tb_input_manager;

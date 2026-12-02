@@ -1,0 +1,133 @@
+diff --git a/fsm_controller.v b/fsm_controller.v
+index 8b6fb53..5010921 100644
+--- a/fsm_controller.v
++++ b/fsm_controller.v
+@@ -2,42 +2,38 @@
+ module fsm_controller #(
+   parameter STATE_WIDTH = 4
+ )(
+-    input wire clk,
+-    input wire rst,
+-    input wire next_state_button,
+-    input wire data_ready,
+-    input wire encrypt_busy,
+-    input wire encrypt_done,
+-    input wire decrypt_busy,
+-    input wire decrypt_done,
+-
+-    output reg start_encrypt,
++  input clk,
++  input rst,
++  input next_state_button,              // User interface
++  input data_ready,                     // Input Manager
++  input encrypt_busy,                   // TEA Encrypt
++  input encrypt_done,       
++  input decrypt_busy,                   // TEA Decrypt
++  input decrypt_done,       
++  output reg start_encrypt,             // TEA control signals
+   output reg start_decrypt,       
+-    output reg load_data,
++  output reg load_data,                 // Data registers control
+   output reg load_ciphertext,       
+   output reg load_decrypted,        
+-    output reg compare_enable,
+-    output reg system_busy,
+-    output reg [STATE_WIDTH-1:0] state
+-);
++  output reg compare_enable,            // Comparator control
++  output reg system_busy,               // Deubug signals: System status and FSM state
++  output reg [STATE_WIDTH-1:0] state);
+ 
++  // Internal signal
+   reg [STATE_WIDTH-1:0] next_state;
+ 
++  // State definition
+   localparam [STATE_WIDTH-1:0]
+     IDLE          = 4'd0,
+     LOAD_DATA     = 4'd1,
+-    READY_ENCRYPT = 4'd2,
+-    START_ENCRYPT = 4'd3,
+-    WAIT_ENCRYPT  = 4'd4,
+-    STORE_ENCRYPT = 4'd5,
+-    READY_DECRYPT = 4'd6,
+-    START_DECRYPT = 4'd7,
+-    WAIT_DECRYPT  = 4'd8,
+-    STORE_DECRYPT = 4'd9,
+-    READY_COMPARE = 4'd10,
+-    COMPARE       = 4'd11,
++    READY_ENCRYPT = 4'd2, START_ENCRYPT = 4'd3, WAIT_ENCRYPT = 4'd4, STORE_ENCRYPT = 4'd5,
++    READY_DECRYPT = 4'd6, START_DECRYPT = 4'd7, WAIT_DECRYPT = 4'd8, STORE_DECRYPT = 4'd9,
++    READY_COMPARE = 4'd10, COMPARE      = 4'd11,
+     FINISH        = 4'd12;
+ 
++
++  // Sequential logic
++  // Current state register
+   always @(posedge clk or posedge rst) begin
+     if (rst)
+       state <= IDLE;
+@@ -45,18 +41,19 @@ always @(posedge clk or posedge rst) begin
+       state <= next_state;
+   end
+ 
++  // Combinational logic
++  // Next state definition
+   always @(*) begin
+     next_state = state;
+ 
+     case (state)
+ 
+       IDLE: begin
+-            if (next_state_button)
++        if (data_ready && next_state_button)
+           next_state = LOAD_DATA;
+       end
+ 
+       LOAD_DATA: begin
+-            if (data_ready)
+         next_state = READY_ENCRYPT;
+       end
+ 
+@@ -106,17 +103,21 @@ always @(*) begin
+       end
+ 
+       FINISH: begin
+-            next_state = FINISH;
++        if (!data_ready && next_state_button)
++          next_state = IDLE;
+       end
+ 
+       default: begin
+         next_state = IDLE;
+       end
+-
+     endcase
+   end
+ 
++
++  // Combinational logic
++  // Output signals
+   always @(*) begin
++    // Default values
+     start_encrypt   = 1'b0;
+     start_decrypt   = 1'b0;
+     load_data       = 1'b0;
+@@ -172,8 +173,7 @@ always @(*) begin
+         system_busy    = 1'b1;
+       end
+ 
+-        STORE_DECRYPT: begin
+-            load_decrypted = 1'b1;
++      READY_COMPARE: begin
+         system_busy = 1'b1;
+       end
+ 
+@@ -189,8 +189,6 @@ always @(*) begin
+       default: begin
+         system_busy = 1'b0;
+       end
+-
+     endcase
+   end
+-
+ endmodule

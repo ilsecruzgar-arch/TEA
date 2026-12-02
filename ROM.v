@@ -1,3 +1,12 @@
+///////////////////////////////////////////////////////////////
+// NOT USED FOR PROJECT
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Verifies the operation of the input
+// manager by loading plaintext and key values from ROMs.
+//
+///////////////////////////////////////////////////////////////
 module ReadOnlyMemory#(
 	parameter PLAINTEXT_WIDTH = 32, 
 	parameter KEY_WIDTH = 64,
