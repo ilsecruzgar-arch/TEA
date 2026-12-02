@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Verifies the TEA encryption and
+// decryption modules using multiple test cases.
+//
+///////////////////////////////////////////////////////////////
 `timescale 1ns/1ps
 
 module tea_tb;

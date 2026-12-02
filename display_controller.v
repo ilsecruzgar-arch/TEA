@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Selects the information displayed
+// according to the current system state.
+//
+///////////////////////////////////////////////////////////////
 module display_controller #(
     parameter N = 16
 )(

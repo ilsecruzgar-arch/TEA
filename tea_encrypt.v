@@ -1,3 +1,13 @@
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Implements the TEA encryption algorithm
+// and generates the encrypted ciphertext.
+//
+///////////////////////////////////////////////////////////////
+
 module tea_encrypt #(
   parameter N = 16,
   parameter NUM_CYCLES = 32

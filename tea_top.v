@@ -1,3 +1,12 @@
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Top-level module that integrates the
+// TEA encryption, decryption, control, and display modules.
+//
+///////////////////////////////////////////////////////////////
 module tea_top #(
     parameter N = 16,
     parameter DATA_WIDTH = 8,
@@ -9,7 +18,6 @@ module tea_top #(
     input wire add_data_btn,
     input wire [3:0] addr_plaintext,
     input wire [3:0] addr_key,
-    //input wire data_or_key,
     input wire error_in,
     input wire display_select,
 
@@ -23,7 +31,6 @@ module tea_top #(
     output wire [6:0] seg_D,
     output wire [6:0] seg_E,
     output wire [6:0] seg_F,
-    //output wire [1:0] LEDR
     output wire [3:0] state,
     output wire error,
     output wire OK, 
@@ -31,7 +38,6 @@ module tea_top #(
     output wire encrypt,
     output wire busy,
     output wire ready
-    //output wire FSM_State
 );
 
 wire out_debouncer_nxt_btn;
@@ -42,7 +48,6 @@ wire add_data;
 wire rst;
 wire rst_n;
 
-//wire [STATE_WIDTH-1:0] state;
 wire load_data;
 wire load_ciphertext;
 wire load_decrypted;

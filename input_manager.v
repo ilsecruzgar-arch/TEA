@@ -1,4 +1,12 @@
-
+//Final Version
+///////////////////////////////////////////////////////////////
+// Company: ITESO
+// Engineer: Erendira Gamboa, Ilse Cruz
+//
+// Module Description: Loads plaintext and key values into
+// internal registers and signals when data is ready.
+//
+///////////////////////////////////////////////////////////////
 module input_manager #(
     parameter N = 16)(
     input  wire clk,
@@ -12,7 +20,6 @@ module input_manager #(
     output reg [2*N-1:0] plaintext,
     output reg [4*N-1:0] key,
     output wire data_ready
-    //output wire rst_state
 );
 
 reg plaintext_loaded;
